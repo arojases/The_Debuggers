@@ -45,7 +45,7 @@
 
     private async Task Save()
     {
-        var userId = (await AuthState).User.FindFirstValue(ClaimTypes.NameIdentifier)!; 
+        var userId = (await AuthState).User.FindFirstValue(ClaimTypes.NameIdentifier)!;
         await SkillService.CreateAsync(skill, userId);
         Nav.NavigateTo($"skills/{skill.Id}");
     }

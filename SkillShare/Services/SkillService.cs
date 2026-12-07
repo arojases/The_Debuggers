@@ -13,6 +13,32 @@ namespace SkillShare.Services
                                   .OrderByDescending(s => s.CreatedAt).ToListAsync();
         }
 
+        public async Task<List<Skill>> SearchAsync(string? searchText, int? categoryId, string sortBy)
+        {
+            using var db = await dbFactory.CreateDbContextAsync();
+
+            var query = db.Skills.Include(s => s.Category).AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                query = query.Where(s => EF.Functions.ILike(s.Title, $"%{searchText.Trim()}%"));
+            }
+
+            if (categoryId is not null)
+            {
+                query = query.Where(s => s.CategoryId == categoryId);
+            }
+
+            query = sortBy switch
+            {
+                "az" => query.OrderBy(s => s.Title),
+                "oldest" => query.OrderBy(s => s.CreatedAt),
+                _ => query.OrderByDescending(s => s.CreatedAt)
+            };
+
+            return await query.ToListAsync();
+        }
+
         public async Task<Skill?> GetByIdAsync(Guid id)
         {
             using var db = await dbFactory.CreateDbContextAsync();
@@ -28,7 +54,7 @@ namespace SkillShare.Services
         public async Task CreateAsync(Skill skill, string userId)
         {
             using var db = await dbFactory.CreateDbContextAsync();
-            skill.OwnerId = userId;              // the logged-in user owns this skill
+            skill.OwnerId = userId;
             skill.CreatedAt = DateTime.UtcNow;
             db.Skills.Add(skill);
             await db.SaveChangesAsync();
@@ -38,9 +64,9 @@ namespace SkillShare.Services
         {
             using var db = await dbFactory.CreateDbContextAsync();
             var skill = await db.Skills.FindAsync(updated.Id);
-            if (skill is null || skill.OwnerId != userId) return false;   // not yours → stop
-            skill.Title = updated.Title;          // copy only the editable fields,
-            skill.Description = updated.Description; // so nobody can change OwnerId
+            if (skill is null || skill.OwnerId != userId) return false;
+            skill.Title = updated.Title;
+            skill.Description = updated.Description;
             skill.CategoryId = updated.CategoryId;
             await db.SaveChangesAsync();
             return true;
@@ -50,7 +76,7 @@ namespace SkillShare.Services
         {
             using var db = await dbFactory.CreateDbContextAsync();
             var skill = await db.Skills.FindAsync(id);
-            if (skill is null || skill.OwnerId != userId) return false;   // not yours → stop
+            if (skill is null || skill.OwnerId != userId) return false;
             db.Skills.Remove(skill);
             await db.SaveChangesAsync();
             return true;

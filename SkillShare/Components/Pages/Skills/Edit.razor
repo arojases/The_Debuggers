@@ -11,6 +11,10 @@
 {
     <p>Skill not found.</p>
 }
+else if (!isOwner)
+{
+    <p class="text-danger"> you can only edit your own skills</p>
+}
 else
 {
     <EditForm Model="skill" OnValidSubmit="Save">
@@ -44,21 +48,24 @@ else
 }
 
 @code {
-    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
     [Parameter] public Guid Id { get; set; }
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
     private Skill? skill;
     private List<Category> categories = new();
+    private string? userId;
+    private bool isOwner;
 
     protected override async Task OnInitializedAsync()
     {
+        userId = (await AuthState).User.FindFirstValue(ClaimTypes.NameIdentifier);
         categories = await SkillService.GetCategoriesAsync();
         skill = await SkillService.GetByIdAsync(Id);
+        isOwner = skill is not null && skill.OwnerId == userId;
     }
 
     private async Task Save()
     {
-        var userId = (await AuthState).User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        await SkillService.UpdateAsync(skill!, userId);
+        await SkillService.UpdateAsync(skill!, userId!);
         Nav.NavigateTo($"skills/{Id}");
     }
 }
