@@ -1,0 +1,90 @@
+@page "/skills"
+@rendermode InteractiveServer
+@inject SkillService SkillService
+
+<PageTitle>Skills</PageTitle>
+<h1>Skills</h1>
+<AuthorizeView>
+    <Authorized>
+        <a class="btn btn-primary mb-3" href="skills/create">+ New Skill</a>
+    </Authorized>
+    <NotAuthorized>
+        <p><a href="Account/Login">Log in</a> to share your own skill.</p>
+    </NotAuthorized>
+</AuthorizeView>
+
+<div>
+    <div>
+        <input class="form-control" placeholder="Search skills by name..." @bind="searchText" @bind:event="oninput"
+               @bind:after="LoadSkills" />
+    </div>
+
+    <div>
+        <select class="form-select" @bind="selectedCategoryId" @bind:after="LoadSkills">
+            <option value="">All categories</option>
+            @foreach (var c in categories)
+            {
+                <option value="@c.Id">@c.Name</option>
+            }
+        </select>
+    </div>
+
+    <div>
+        <select class="form-select" @bind="sortBy" @bind:after="LoadSkills">
+            <option value="newest">Newest to oldest</option>
+            <option value="oldest">Oldest to newest</option>
+            <option value="az">A - Z</option>
+        </select>
+    </div>
+</div>
+
+@if (skills is null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (skills.Count == 0)
+{
+
+    <p>No skills match your search.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Category</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in skills)
+            {
+                <tr>
+                    <td>@s.Title</td>
+                    <td>@s.Category?.Name</td>
+                    <td><a href="skills/@s.Id">View</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Skill>? skills;
+    private List<Category> categories = new List<Category>();
+
+    private string searchText = "";
+    private int? selectedCategoryId;
+    private string sortBy = "newest";
+    private async Task LoadSkills()
+    {
+        skills = await SkillService.SearchAsync(searchText, selectedCategoryId, sortBy);
+    }
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await SkillService.GetCategoriesAsync();
+        await LoadSkills();
+    }
+
+}
