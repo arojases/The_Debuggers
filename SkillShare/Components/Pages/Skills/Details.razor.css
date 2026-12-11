@@ -1,0 +1,23 @@
+.category {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.category p:first-of-type {
+    font-weight: bold;
+}
+
+.description {
+    margin-top: 0.5rem;
+}
+
+.description p:first-of-type {
+    font-weight: bold;
+}
+
+.btn {
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+    margin-right: 0.5rem;
+}
+

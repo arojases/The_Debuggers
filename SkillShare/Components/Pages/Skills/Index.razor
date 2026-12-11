@@ -4,18 +4,21 @@
 
 <PageTitle>Skills</PageTitle>
 <h1>Skills</h1>
+<p>Find skills you want to learn</p>
+
 <AuthorizeView>
     <Authorized>
-        <a class="btn btn-primary mb-3" href="skills/create">+ New Skill</a>
+        <a class="addSkill" href="skills/create">+ New Skill</a>
     </Authorized>
     <NotAuthorized>
         <p><a href="Account/Login">Log in</a> to share your own skill.</p>
     </NotAuthorized>
 </AuthorizeView>
 
-<div>
+
+<div class="forms">
     <div>
-        <input class="form-control" placeholder="Search skills by name..." @bind="searchText" @bind:event="oninput"
+        <input class="form-control" placeholder="🔍Search skills by name..." @bind="searchText" @bind:event="oninput"
                @bind:after="LoadSkills" />
     </div>
 
@@ -38,37 +41,33 @@
     </div>
 </div>
 
-@if (skills is null)
-{
-    <p><em>Loading...</em></p>
-}
-else if (skills.Count == 0)
-{
+<div class="card-container">
+    @if (skills is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else if (skills.Count == 0)
+    {
 
-    <p>No skills match your search.</p>
-}
-else
-{
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Title</th>
-                <th>Category</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var s in skills)
-            {
-                <tr>
-                    <td>@s.Title</td>
-                    <td>@s.Category?.Name</td>
-                    <td><a href="skills/@s.Id">View</a></td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
+        <p>No skills match your search.</p>
+    }
+    else
+    {
+        @foreach (var s in skills)
+        {
+            <div class=skillCard>
+                <div>
+                    <h2>@s.Title</h2>
+                </div>
+                <div class="category">
+                    <p>Category:</p>
+                    <p>@s.Category?.Name</p>
+                </div>
+                <a href="skills/@s.Id">View</a>
+            </div>
+        }
+    }
+</div>
 
 @code {
     private List<Skill>? skills;
