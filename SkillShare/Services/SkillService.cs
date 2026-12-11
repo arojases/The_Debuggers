@@ -81,5 +81,19 @@ namespace SkillShare.Services
             await db.SaveChangesAsync();
             return true;
         }
+
+
+        public async Task<List<Skill>> GetByOwnerAsync(string userId)
+        {
+            using var db = await dbFactory.CreateDbContextAsync();
+
+            return await db.Skills
+                .AsNoTracking()
+                .Include(s => s.Category)
+                .Where(s => s.OwnerId == userId)
+                .OrderByDescending(s => s.CreatedAt)
+                .ToListAsync();
+        }
+
     }
 }
