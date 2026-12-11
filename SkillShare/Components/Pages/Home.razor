@@ -1,7 +1,138 @@
-﻿@page "/"
+﻿
+@page "/"
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using SkillShare.Models
+@using SkillShare.Services
 
-<PageTitle>Home</PageTitle>
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject SkillService SkillService
 
-<h1>Hello, world!</h1>
+<PageTitle>Home - SkillShare</PageTitle>
 
-Welcome to your new app.
+@if (!isAuthenticated)
+{
+    <div class="p-4 p-md-5 bg-light rounded-3 mb-4">
+        <h1 class="display-5 fw-bold">Welcome to SkillShare!</h1>
+        <p class="lead">
+            Share your knowledge, discover new skills, and connect
+            with people who want to learn and teach.
+        </p>
+
+        <a href="/Account/Register" class="btn btn-primary me-2">
+            Get Started
+        </a>
+        <a href="/Account/Login" class="btn btn-outline-primary">
+            Login
+        </a>
+    </div>
+}
+else
+{
+    <div class="p-4 bg-light rounded-3 mb-4">
+        <h1 class="fw-bold">
+            Welcome back,
+            <UserDisplayName UserId="@userId" />!
+        </h1>
+
+        <p class="text-muted mb-3">
+            Manage your skills and discover new learning opportunities.
+        </p>
+
+        <a href="/skills/create" class="btn btn-primary me-2">
+            + Add New Skill
+        </a>
+
+        <a href="/skills" class="btn btn-outline-primary">
+            Explore Skills
+        </a>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted">My Published Skills</h6>
+                    <h2 class="fw-bold">@mySkills.Count</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>My Skills</h3>
+    </div>
+
+    @if (mySkills.Count == 0)
+    {
+        <div class="alert alert-info">
+            You haven't published any skills yet.
+            Start by sharing something you can teach!
+        </div>
+
+        <a href="/skills/create" class="btn btn-primary">
+            Create Your First Skill
+        </a>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var skill in mySkills)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">@skill.Title</h5>
+
+                            <span class="badge bg-secondary align-self-start mb-3">
+                                @skill.Category?.Name
+                            </span>
+
+                            <p class="card-text flex-grow-1">
+                                @skill.Description
+                            </p>
+
+                            <div class="d-flex gap-2 mt-auto">
+                                <a href="@($"/skills/{skill.Id}")"
+                                   class="btn btn-outline-primary btn-sm">
+                                    View Details
+                                </a>
+
+                                <a href="@($"/skills/edit/{skill.Id}")"
+                                   class="btn btn-outline-secondary btn-sm">
+                                    Edit
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private bool isAuthenticated;
+    private string? userId;
+    private List<Skill> mySkills = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState =
+            await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+        var user = authState.User;
+
+        isAuthenticated = user.Identity?.IsAuthenticated == true;
+
+        if (isAuthenticated)
+        {
+            userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!string.IsNullOrEmpty(userId))
+            {
+                mySkills = await SkillService.GetByOwnerAsync(userId);
+            }
+        }
+    }
+}
