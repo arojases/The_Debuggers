@@ -10,11 +10,18 @@
 else
 {
     <h1>@skill.Title</h1>
-    <p class="text-muted">@skill.Category?.Name</p>
-    <p>@skill.Description</p>
-    <p>Offered by:
-        <UserDisplayName UserId="@skill.OwnerId" />
-    </p>
+    <div class="category">
+        <p>Category:</p>
+        <p class="text-muted">@skill.Category?.Name</p>
+    </div>
+    <div class="description">
+        <p>Description:</p>
+        <p>@skill.Description</p>
+
+        <p>Offered by:
+            <UserDisplayName UserId="@skill.OwnerId" />
+        </p>
+    </div>
 
     @if (isOwner)
     {
