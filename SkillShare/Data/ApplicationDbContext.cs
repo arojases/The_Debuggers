@@ -1,18 +1,27 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using SkillShare.Data;
 using SkillShare.Models;
 
 namespace SkillShare.Data
 {
-    public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : IdentityDbContext<ApplicationUser>(options)
+    public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+        : IdentityDbContext<ApplicationUser>(options)
     {
-        public DbSet<LearningRequest> LearningRequests => Set<LearningRequest>();
         public DbSet<Skill> Skills => Set<Skill>();
+        public DbSet<Category> Categories => Set<Category>();
+        public DbSet<LearningRequest> LearningRequests => Set<LearningRequest>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<Category>().HasData(
+                new Category { Id = 1, Name = "Technology" },
+                new Category { Id = 2, Name = "Music" },
+                new Category { Id = 3, Name = "Languages" },
+                new Category { Id = 4, Name = "Cooking" },
+                new Category { Id = 5, Name = "Art & Design" },
+                new Category { Id = 6, Name = "Other" });
 
             modelBuilder.Entity<Skill>(entity =>
             {
@@ -24,9 +33,6 @@ namespace SkillShare.Data
 
                 entity.Property(skill => skill.Description)
                     .IsRequired();
-
-                entity.Property(skill => skill.CategoryId)
-                    .HasDefaultValue(0);
 
                 entity.Property(skill => skill.CreatedAt)
                     .IsRequired();
@@ -48,7 +54,7 @@ namespace SkillShare.Data
                     .HasDefaultValueSql("now()");
 
                 entity.HasOne(request => request.Skill)
-                    .WithMany(skill => skill.LearningRequests)
+                    .WithMany()
                     .HasForeignKey(request => request.SkillId)
                     .OnDelete(DeleteBehavior.Restrict);
             });

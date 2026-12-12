@@ -1,0 +1,62 @@
+@page "/skills/{Id:guid}"
+@rendermode InteractiveServer
+@inject SkillService SkillService
+@inject NavigationManager Nav
+
+@if (skill is null)
+{
+    <p>Skill not found.</p>
+}
+else
+{
+    <h1>@skill.Title</h1>
+    <div class="category">
+        <p>Category:</p>
+        <p class="text-muted">@skill.Category?.Name</p>
+    </div>
+    <div class="description">
+        <p>Description:</p>
+        <p>@skill.Description</p>
+
+        <p>Offered by:
+            <UserDisplayName UserId="@skill.OwnerId" />
+        </p>
+    </div>
+
+    @if (isOwner)
+    {
+        <a class="btn btn-secondary" href="skills/edit/@skill.Id">Edit</a>
+        @if (!confirmDelete)
+        {
+            <button class="btn btn-danger" @onclick="() => confirmDelete = true">Delete</button>
+        }
+        else
+        {
+            <span>Are you sure?</span>
+            <button class="btn btn-danger" @onclick="DeleteSkill">Yes, delete</button>
+            <button class="btn btn-light" @onclick="() => confirmDelete = false">Cancel</button>
+        }
+    }
+    <p class="mt-3"><a href="skills">Back to list</a></p>
+}
+@code {
+    [Parameter] public Guid Id { get; set; }
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+    private Skill? skill;
+    private bool confirmDelete;
+    private string? userId;
+    private bool isOwner;
+
+    protected override async Task OnInitializedAsync()
+    {
+        skill = await SkillService.GetByIdAsync(Id);
+        userId = (await AuthState).User.FindFirstValue(ClaimTypes.NameIdentifier);
+        isOwner = skill is not null && userId is not null && skill.OwnerId == userId;
+    }
+    private async Task DeleteSkill()
+    {
+        if (userId is null) return;
+        await SkillService.DeleteAsync(Id, userId);
+        Nav.NavigateTo("skills");
+    }
+}

@@ -1,0 +1,61 @@
+.forms {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 30px;
+}
+
+.addSkill {
+    padding: 10px;
+    background-color: rgb(69, 129, 208);
+    border-radius:10px;
+    text-decoration: none;
+    color: white;
+}
+
+.form-control, .form-select {
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+    width: 20rem;
+    box-shadow: 0 1px 10px rgb(226, 226, 226);
+}
+
+.form-select {
+    cursor: pointer;
+}
+
+.card-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+}
+
+.skillCard {
+    display: flex;
+    flex-direction: column;
+    background-color: rgb(203, 219, 238);
+    border-radius: 12px;
+    padding: 1rem;
+    margin: 2rem;
+    border: dashed 3px rgb(167, 192, 218);
+    width: 35rem;
+
+    transition: transform 0.2s ease
+}
+
+.skillCard:hover {
+    transform: scale(1.025);
+
+    /* box-shadow: 0 4px 12px rgb(39, 39, 39); */
+}
+
+.category {
+    display: flex;
+    gap: 0.5rem;
+}
+
+
+.category p:first-of-type {
+    font-weight: bold;
+}

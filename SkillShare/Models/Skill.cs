@@ -1,14 +1,23 @@
-namespace SkillShare.Models;
+using System.ComponentModel.DataAnnotations;
 
-public class Skill
+namespace SkillShare.Models
 {
-    public Guid Id { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
-    public int CategoryId { get; set; }
-    public string? OwnerId { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public class Skill
+    {
+        public Guid Id { get; set; }
 
-    public ICollection<LearningRequest> LearningRequests { get; set; } =
-        new List<LearningRequest>();
+        [Required(ErrorMessage = "Title is required")]
+        [StringLength(100)]
+        public string Title { get; set; } = string.Empty;
+
+        [StringLength(1000)]
+        public string Description { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please choose a category")]        
+        public int? CategoryId { get; set; }
+        public Category? Category { get; set; }
+
+        public string? OwnerId { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    }
 }
