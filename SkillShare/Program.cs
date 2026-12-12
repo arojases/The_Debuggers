@@ -12,6 +12,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddDbContextFactory<ApplicationDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped<SkillService>();
+builder.Services.AddScoped<LearningRequestService>();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()

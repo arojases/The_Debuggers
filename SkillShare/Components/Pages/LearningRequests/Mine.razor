@@ -1,0 +1,70 @@
+@page "/learning-requests/mine"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject LearningRequestService LearningRequestService
+
+<PageTitle>My Learning Requests</PageTitle>
+<h1>My Learning Requests</h1>
+
+@if (!string.IsNullOrWhiteSpace(statusMessage))
+{
+    <div class="alert alert-warning" role="alert">@statusMessage</div>
+}
+else if (requests is null)
+{
+    <p><em>Loading requests...</em></p>
+}
+else if (requests.Count == 0)
+{
+    <p>You have not sent any learning requests.</p>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var request in requests)
+        {
+            <section class="list-group-item mb-3">
+                <h2 class="h5">@request.Skill?.Title</h2>
+                <p>Status: <span class="badge @GetStatusClass(request.Status)">@request.Status</span></p>
+                <p class="text-muted">Sent @request.CreatedAt.ToLocalTime().ToString("g")</p>
+                @if (request.RespondedAt is not null)
+                {
+                    <p class="text-muted">
+                        Updated @request.RespondedAt.Value.ToLocalTime().ToString("g")
+                    </p>
+                }
+                @if (!string.IsNullOrWhiteSpace(request.Message))
+                {
+                    <p>Your message: @request.Message</p>
+                }
+            </section>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private List<LearningRequest>? requests;
+    private string? statusMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var learnerId = (await AuthState).User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(learnerId))
+        {
+            statusMessage = "Unable to identify the signed-in user.";
+            return;
+        }
+
+        requests = await LearningRequestService.GetForLearnerAsync(learnerId);
+    }
+
+    private static string GetStatusClass(string status) => status switch
+    {
+        "Accepted" => "bg-success",
+        "Rejected" => "bg-danger",
+        _ => "bg-secondary"
+    };
+}

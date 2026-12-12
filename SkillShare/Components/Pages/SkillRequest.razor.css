@@ -1,0 +1,9 @@
+.success-message {
+    animation: fade-out 1s ease-in 3s forwards;
+}
+
+@keyframes fade-out {
+    to {
+        opacity: 0;
+    }
+}
