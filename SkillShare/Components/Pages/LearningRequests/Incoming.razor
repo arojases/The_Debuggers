@@ -1,0 +1,119 @@
+@page "/learning-requests/incoming"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject LearningRequestService LearningRequestService
+
+<PageTitle>Incoming Learning Requests</PageTitle>
+<h1>Incoming Learning Requests</h1>
+
+@if (!string.IsNullOrWhiteSpace(statusMessage))
+{
+    <div class="alert alert-info" role="status">@statusMessage</div>
+}
+
+@if (requests is null)
+{
+    <p><em>Loading requests...</em></p>
+}
+else if (requests.Count == 0)
+{
+    <p>You have no learning requests for your skills.</p>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var request in requests)
+        {
+            <section class="list-group-item mb-3">
+                <h2 class="h5">@request.Skill?.Title</h2>
+                <p class="mb-1">
+                    From: <UserDisplayName UserId="@request.LearnerId" />
+                </p>
+                <p class="text-muted">Received @request.CreatedAt.ToLocalTime().ToString("g")</p>
+                @if (!string.IsNullOrWhiteSpace(request.Message))
+                {
+                    <p>@request.Message</p>
+                }
+
+                <p>Status: <span class="badge @GetStatusClass(request.Status)">@request.Status</span></p>
+
+                @if (request.Status == "Pending")
+                {
+                    <button class="btn btn-success me-2" disabled="@isUpdating"
+                            @onclick="() => Respond(request.Id, true)">
+                        Accept
+                    </button>
+                    <button class="btn btn-outline-danger" disabled="@isUpdating"
+                            @onclick="() => Respond(request.Id, false)">
+                        Reject
+                    </button>
+                }
+            </section>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private List<LearningRequest>? requests;
+    private string? ownerId;
+    private string? statusMessage;
+    private bool isUpdating;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ownerId = (await AuthState).User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(ownerId))
+        {
+            statusMessage = "Unable to identify the signed-in user.";
+            requests = [];
+            return;
+        }
+
+        await LoadRequests();
+    }
+
+    private async Task LoadRequests()
+    {
+        if (string.IsNullOrWhiteSpace(ownerId))
+        {
+            requests = [];
+            return;
+        }
+
+        requests = await LearningRequestService.GetIncomingAsync(ownerId);
+    }
+
+    private async Task Respond(Guid requestId, bool accept)
+    {
+        if (string.IsNullOrWhiteSpace(ownerId))
+        {
+            statusMessage = "Unable to identify the signed-in user.";
+            return;
+        }
+
+        isUpdating = true;
+        statusMessage = null;
+        try
+        {
+            var updated = await LearningRequestService.RespondAsync(requestId, ownerId, accept);
+            statusMessage = updated
+                ? $"Request { (accept ? "accepted" : "rejected") }."
+                : "This request is no longer pending or is not available to you.";
+            await LoadRequests();
+        }
+        finally
+        {
+            isUpdating = false;
+        }
+    }
+
+    private static string GetStatusClass(string status) => status switch
+    {
+        "Accepted" => "bg-success",
+        "Rejected" => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
