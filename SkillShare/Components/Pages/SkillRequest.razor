@@ -1,9 +1,10 @@
-@page "/skills/{SkillId:guid}"
+@page "/skills/{SkillId:guid}/request"
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Components.Authorization
 @using SkillShare.Data
 @using SkillShare.Models
 @using System.Security.Claims
+@implements IDisposable
 @inject ApplicationDbContext Db
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @rendermode InteractiveServer
@@ -19,25 +20,28 @@ else
     <h1>@skill.Title</h1>
     <p>@skill.Description</p>
 
-    <EditForm Model="request" OnValidSubmit="SubmitRequest">
-        <DataAnnotationsValidator />
-        <ValidationSummary />
+    @if (!requestSucceeded)
+    {
+        <EditForm Model="request" OnValidSubmit="SubmitRequest">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
 
-        <div class="mb-3">
-            <label for="message" class="form-label">Message</label>
-            <InputTextArea id="message"
-                           class="form-control"
-                           @bind-Value="request.Message" />
-        </div>
+            <div class="mb-3">
+                <label for="message" class="form-label">Message</label>
+                <InputTextArea id="message"
+                               class="form-control"
+                               @bind-Value="request.Message" />
+            </div>
 
-        <button class="btn btn-primary" type="submit">
-            Send Learning Request
-        </button>
-    </EditForm>
+            <button class="btn btn-primary" type="submit">
+                Send Learning Request
+            </button>
+        </EditForm>
+    }
 
     @if (!string.IsNullOrWhiteSpace(statusMessage))
     {
-        <div class="alert @(requestSucceeded ? "alert-success" : "alert-warning") mt-3"
+        <div class="alert @(requestSucceeded ? "alert-success success-message" : "alert-warning") mt-3"
              role="alert">
             @statusMessage
         </div>
@@ -53,6 +57,7 @@ else
     private string? statusMessage;
     private bool requestSucceeded;
     private bool skillNotFound;
+    private CancellationTokenSource? successMessageCancellation;
 
     protected override async Task OnInitializedAsync()
     {
@@ -125,5 +130,29 @@ else
 
         requestSucceeded = true;
         statusMessage = "Learning request sent.";
+        successMessageCancellation = new CancellationTokenSource();
+        _ = ClearSuccessMessageAsync(successMessageCancellation.Token);
+    }
+
+    private async Task ClearSuccessMessageAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(4), cancellationToken);
+            await InvokeAsync(() =>
+            {
+                statusMessage = null;
+                StateHasChanged();
+            });
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    public void Dispose()
+    {
+        successMessageCancellation?.Cancel();
+        successMessageCancellation?.Dispose();
     }
 }

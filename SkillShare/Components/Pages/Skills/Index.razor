@@ -63,15 +63,23 @@
                     <p>Category:</p>
                     <p>@s.Category?.Name</p>
                 </div>
-                <a href="skills/@s.Id">View</a>
+                <a class="btn btn-secondary" href="/skills/@s.Id">View</a>
+                @if (currentUserId is null || currentUserId != s.OwnerId)
+                {
+                    <a class="btn btn-primary" href="/skills/@s.Id/request">Request to Learn</a>
+                }
             </div>
         }
     }
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthState { get; set; } = default!;
+
     private List<Skill>? skills;
     private List<Category> categories = new List<Category>();
+    private string? currentUserId;
 
     private string searchText = "";
     private int? selectedCategoryId;
@@ -82,6 +90,7 @@
     }
     protected override async Task OnInitializedAsync()
     {
+        currentUserId = (await AuthState).User.FindFirstValue(ClaimTypes.NameIdentifier);
         categories = await SkillService.GetCategoriesAsync();
         await LoadSkills();
     }
