@@ -7,8 +7,9 @@
 
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject SkillService SkillService
+@inject LearningRequestService LearningRequestService
 
-<PageTitle>Home - SkillShare</PageTitle>
+<PageTitle>@(isAuthenticated ? "My Dashboard - SkillShare" : "Home - SkillShare")</PageTitle>
 
 @if (!isAuthenticated)
 {
@@ -29,85 +30,146 @@
 }
 else
 {
-    <div class="p-4 bg-light rounded-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 p-4 bg-light rounded-3 mb-4">
         <h1 class="fw-bold">
-            Welcome back,
-            <UserDisplayName UserId="@userId" />!
+            My Dashboard
         </h1>
-
-        <p class="text-muted mb-3">
-            Manage your skills and discover new learning opportunities.
-        </p>
-
-        <a href="/skills/create" class="btn btn-primary me-2">
-            + Add New Skill
-        </a>
-
-        <a href="/skills" class="btn btn-outline-primary">
-            Explore Skills
-        </a>
-    </div>
-
-    <div class="row mb-4">
-        <div class="col-md-4">
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <h6 class="text-muted">My Published Skills</h6>
-                    <h2 class="fw-bold">@mySkills.Count</h2>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3>My Skills</h3>
-    </div>
-
-    @if (mySkills.Count == 0)
-    {
-        <div class="alert alert-info">
-            You haven't published any skills yet.
-            Start by sharing something you can teach!
-        </div>
-
         <a href="/skills/create" class="btn btn-primary">
-            Create Your First Skill
+            + Add a Skill
         </a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(statusMessage))
+    {
+        <div class="alert alert-info" role="status">@statusMessage</div>
+    }
+
+    @if (isLoading)
+    {
+        <p><em>Loading your dashboard...</em></p>
     }
     else
     {
-        <div class="row g-3">
-            @foreach (var skill in mySkills)
+        <section class="mb-5">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h3 mb-0">My Skills</h2>
+                <a href="/skills/create">Create a skill</a>
+            </div>
+
+            @if (mySkills.Count == 0)
             {
-                <div class="col-md-6 col-lg-4">
-                    <div class="card h-100 shadow-sm">
-                        <div class="card-body d-flex flex-column">
-                            <h5 class="card-title">@skill.Title</h5>
-
-                            <span class="badge bg-secondary align-self-start mb-3">
-                                @skill.Category?.Name
-                            </span>
-
-                            <p class="card-text flex-grow-1">
-                                @skill.Description
-                            </p>
-
-                            <div class="d-flex gap-2 mt-auto">
-                                <a href="@($"/skills/{skill.Id}")"
-                                   class="btn btn-outline-primary btn-sm">
-                                    View Details
-                                </a>
-
-                                <a href="@($"/skills/edit/{skill.Id}")"
-                                   class="btn btn-outline-secondary btn-sm">
-                                    Edit
-                                </a>
-                            </div>
+                <p class="text-muted">You have not created any skills yet.</p>
+            }
+            else
+            {
+                <div class="row g-3">
+                    @foreach (var skill in mySkills)
+                    {
+                        <div class="col-md-6 col-lg-4">
+                            <article class="card h-100">
+                                <div class="card-body d-flex flex-column">
+                                    <h3 class="h5 card-title">@skill.Title</h3>
+                                    <p class="text-muted">@skill.Category?.Name</p>
+                                    <p class="card-text flex-grow-1">@skill.Description</p>
+                                    <div class="d-flex gap-2">
+                                        <a class="btn btn-outline-primary btn-sm" href="@($"/skills/{skill.Id}")">
+                                            View
+                                        </a>
+                                        <a class="btn btn-outline-secondary btn-sm" href="@($"/skills/edit/{skill.Id}")">
+                                            Edit
+                                        </a>
+                                    </div>
+                                </div>
+                            </article>
                         </div>
-                    </div>
+                    }
                 </div>
             }
-        </div>
+        </section>
+
+        <section class="mb-5">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h3 mb-0">Incoming Learning Requests</h2>
+                <a href="/learning-requests/incoming">View all</a>
+            </div>
+
+            @if (incomingRequests.Count == 0)
+            {
+                <p class="text-muted">You have no incoming learning requests.</p>
+            }
+            else
+            {
+                <div class="list-group">
+                    @foreach (var request in incomingRequests)
+                    {
+                        <article class="list-group-item">
+                            <div class="d-flex flex-wrap justify-content-between gap-2">
+                                <h3 class="h5">@request.Skill?.Title</h3>
+                                <span class="badge @GetStatusClass(request.Status) align-self-start">
+                                    @request.Status
+                                </span>
+                            </div>
+                            <p class="mb-1">From: <UserDisplayName UserId="@request.LearnerId" /></p>
+                            <p class="small text-muted">
+                                Received @request.CreatedAt.ToLocalTime().ToString("g")
+                            </p>
+                            @if (!string.IsNullOrWhiteSpace(request.Message))
+                            {
+                                <p>@request.Message</p>
+                            }
+                            @if (request.Status == "Pending")
+                            {
+                                <button class="btn btn-success btn-sm me-2" disabled="@isUpdating"
+                                        @onclick="() => Respond(request.Id, true)">
+                                    Accept
+                                </button>
+                                <button class="btn btn-outline-danger btn-sm" disabled="@isUpdating"
+                                        @onclick="() => Respond(request.Id, false)">
+                                    Reject
+                                </button>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        <section>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h3 mb-0">Outgoing Learning Requests</h2>
+                <a href="/learning-requests/mine">View all</a>
+            </div>
+
+            @if (outgoingRequests.Count == 0)
+            {
+                <p class="text-muted">You have not sent any learning requests.</p>
+            }
+            else
+            {
+                <div class="list-group">
+                    @foreach (var request in outgoingRequests)
+                    {
+                        <article class="list-group-item">
+                            <div class="d-flex flex-wrap justify-content-between gap-2">
+                                <h3 class="h5">
+                                    <a href="@($"/skills/{request.SkillId}")">@request.Skill?.Title</a>
+                                </h3>
+                                <span class="badge @GetStatusClass(request.Status) align-self-start">
+                                    @request.Status
+                                </span>
+                            </div>
+                            <p class="small text-muted">
+                                Sent @request.CreatedAt.ToLocalTime().ToString("g")
+                            </p>
+                            @if (!string.IsNullOrWhiteSpace(request.Message))
+                            {
+                                <p>Your message: @request.Message</p>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        </section>
     }
 }
 
@@ -115,6 +177,11 @@ else
     private bool isAuthenticated;
     private string? userId;
     private List<Skill> mySkills = new();
+    private List<LearningRequest> incomingRequests = [];
+    private List<LearningRequest> outgoingRequests = [];
+    private string? statusMessage;
+    private bool isLoading;
+    private bool isUpdating;
 
     protected override async Task OnInitializedAsync()
     {
@@ -129,10 +196,63 @@ else
         {
             userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-            if (!string.IsNullOrEmpty(userId))
+            if (string.IsNullOrWhiteSpace(userId))
             {
-                mySkills = await SkillService.GetByOwnerAsync(userId);
+                statusMessage = "Unable to identify the signed-in user.";
+                return;
             }
+
+            isLoading = true;
+            await LoadDashboard();
         }
     }
+
+    private async Task LoadDashboard()
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return;
+        }
+
+        var skillsTask = SkillService.GetByOwnerAsync(userId);
+        var incomingTask = LearningRequestService.GetIncomingAsync(userId);
+        var outgoingTask = LearningRequestService.GetForLearnerAsync(userId);
+        await Task.WhenAll(skillsTask, incomingTask, outgoingTask);
+
+        mySkills = await skillsTask;
+        incomingRequests = await incomingTask;
+        outgoingRequests = await outgoingTask;
+        isLoading = false;
+    }
+
+    private async Task Respond(Guid requestId, bool accept)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            statusMessage = "Unable to identify the signed-in user.";
+            return;
+        }
+
+        isUpdating = true;
+        statusMessage = null;
+        try
+        {
+            var updated = await LearningRequestService.RespondAsync(requestId, userId, accept);
+            statusMessage = updated
+                ? $"Request {(accept ? "accepted" : "rejected")}."
+                : "This request is no longer pending or is not available to you.";
+            await LoadDashboard();
+        }
+        finally
+        {
+            isUpdating = false;
+        }
+    }
+
+    private static string GetStatusClass(string status) => status switch
+    {
+        "Accepted" => "bg-success",
+        "Rejected" => "bg-danger",
+        _ => "bg-secondary"
+    };
 }

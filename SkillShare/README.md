@@ -5,6 +5,7 @@ SkillShare is a web application developed by The Debuggers for CSE 325 - .NET So
 ## Project Overview
 
 SkillShare connects people who want to learn new skills with people who are willing to teach them.
+Authenticated users can use their personal dashboard to manage their skills and learning requests.
 
 ## Technologies
 
